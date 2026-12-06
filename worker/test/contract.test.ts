@@ -85,6 +85,14 @@ test('replies: 21st review and 10 s gap give limit', async () => {
   assert.equal((await ask(env, 1)).status, 200); // new UTC day resets
 });
 
+test('replies: rotating visitor ids from one IP stops at 60 reviews', async () => {
+  const { env } = makeEnv();
+  for (let i = 0; i < 6; i++) assert.equal((await ask(env, 10, `rotating-id-${i}`)).status, 200);
+  const r = await ask(env, 1, 'rotating-id-new');
+  assert.equal(r.status, 429);
+  assert.equal(r.json.error, 'limit');
+});
+
 test('replies: spend over cap gives daily_cap', async () => {
   const { env, usage } = makeEnv({ DAILY_USD_CAP: '0.5' });
   usage.input_tokens = 500_000; // $0.50

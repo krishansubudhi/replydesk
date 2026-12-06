@@ -3,6 +3,8 @@ import { type KV, utcDay, getJson } from './stats.ts';
 
 export const REVIEWS_PER_DAY = 20;
 export const MIN_GAP_MS = 10_000;
+// One IP (an office, or someone rotating visitor ids) gets 3 visitors' worth.
+export const REVIEWS_PER_IP_DAY = 60;
 export const USD_PER_INPUT_TOKEN = 1 / 1_000_000;
 export const USD_PER_OUTPUT_TOKEN = 5 / 1_000_000;
 
@@ -36,18 +38,25 @@ async function usedToday(kv: KV, hash: string, now: number): Promise<VisitorUse>
 }
 
 // Returns an error if this visitor may not draft `n` more reviews right now.
-export async function checkVisitor(kv: KV, hash: string, n: number, now: number): Promise<ApiError | null> {
+export async function checkVisitor(
+  kv: KV,
+  hash: string,
+  n: number,
+  now: number,
+  max = REVIEWS_PER_DAY,
+  gapMs = MIN_GAP_MS,
+): Promise<ApiError | null> {
   const u = await usedToday(kv, hash, now);
-  const wait = u.last + MIN_GAP_MS - now;
+  const wait = u.last + gapMs - now;
   if (wait > 0) return { error: 'limit', retryAfterSec: Math.ceil(wait / 1000) };
-  if (u.count + n > REVIEWS_PER_DAY) return { error: 'limit' };
+  if (u.count + n > max) return { error: 'limit' };
   return null;
 }
 
 // Records the use and returns how many reviews remain today.
-export async function recordVisitor(kv: KV, hash: string, n: number, now: number): Promise<number> {
+export async function recordVisitor(kv: KV, hash: string, n: number, now: number, max = REVIEWS_PER_DAY): Promise<number> {
   const u = await usedToday(kv, hash, now);
   const next = { day: u.day, count: u.count + n, last: now };
   await kv.put(`v:${hash}`, JSON.stringify(next), { expirationTtl: 2 * 86_400 });
-  return Math.max(0, REVIEWS_PER_DAY - next.count);
+  return Math.max(0, max - next.count);
 }

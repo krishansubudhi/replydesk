@@ -1,5 +1,5 @@
 import type { ApiError, RepliesRequest, RepliesResponse, StatsResponse } from '../../shared/api.ts';
-import { addSpend, checkVisitor, costUsd, isPaused, recordVisitor, spentToday } from './caps.ts';
+import { REVIEWS_PER_IP_DAY, addSpend, checkVisitor, costUsd, isPaused, recordVisitor, spentToday } from './caps.ts';
 import { draftReplies } from './replies.ts';
 import { type KV, bump, lastDays, recordEvent, sha256Hex, utcDay } from './stats.ts';
 
@@ -91,7 +91,9 @@ async function handle(req: Request, env: Env, now: number): Promise<[number, unk
   const ip = req.headers.get('CF-Connecting-IP') ?? '';
   const hash = await sha256Hex(salt + ip + body.visitorId);
   const n = body.reviews.length;
-  const limited = await checkVisitor(kv, hash, n, now);
+  const ipHash = await sha256Hex(salt + 'ip:' + ip);
+  const limited =
+    (await checkVisitor(kv, hash, n, now)) ?? (await checkVisitor(kv, ipHash, n, now, REVIEWS_PER_IP_DAY, 0));
   if (limited) return fail(429, limited);
 
   let result;
@@ -104,6 +106,7 @@ async function handle(req: Request, env: Env, now: number): Promise<[number, unk
   const usd = costUsd(result.usage);
   await addSpend(kv, now, usd);
   await bump(kv, utcDay(now), { usd, reviews: n });
+  await recordVisitor(kv, ipHash, n, now, REVIEWS_PER_IP_DAY);
   const remainingToday = await recordVisitor(kv, hash, n, now);
   const out: RepliesResponse = { replies: result.replies.map((reply) => ({ reply })), remainingToday };
   return [200, out];
