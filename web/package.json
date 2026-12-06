@@ -1,0 +1,29 @@
+{
+  "name": "replydesk-web",
+  "version": "0.1.0",
+  "description": "ReplyDesk: free AI replies to your Google reviews.",
+  "private": true,
+  "type": "module",
+  "author": "Krishan Subudhi",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "tsc --noEmit && node --experimental-strip-types src/parse.test.ts && vite build && node scripts/check-bundle.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
