@@ -1,0 +1,14 @@
+{
+  "name": "replydesk-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsc --noEmit -p . && node --experimental-strip-types test/contract.test.ts",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "typescript": "^5.6.0",
+    "wrangler": "^4.0.0"
+  }
+}
